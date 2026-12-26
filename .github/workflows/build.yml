@@ -1,0 +1,37 @@
+name: Build
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Engine tests
+        run: cc -O1 -g -Wall -fsanitize=address,undefined -I Loamlight/Engine Tests/engine_tests.c Loamlight/Engine/ll_engine.c -lm -o /tmp/t && /tmp/t
+      - name: Build for Vision Pro
+        run: |
+          set -o pipefail
+          xcodebuild -project Loamlight.xcodeproj -scheme Loamlight -configuration Release -destination 'generic/platform=visionOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning:|BUILD" 
+      - name: Simulator pictures
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          xcodebuild -project Loamlight.xcodeproj -scheme Loamlight -configuration Release -destination 'generic/platform=visionOS Simulator' -derivedDataPath sim CODE_SIGNING_ALLOWED=NO build | tail -3
+          ID=$(xcrun simctl list devices available | grep -m1 "Apple Vision Pro" | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" sim/Build/Products/Release-xrsimulator/Loamlight.app
+          mkdir -p shots
+          for mode in land island room; do
+            xcrun simctl launch --terminate-running-process "$ID" com.loamlight.game -demo $mode
+            sleep 45; xcrun simctl io "$ID" screenshot shots/$mode.png
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results
+          if-no-files-found: ignore
+          path: |
+            shots
+            build.log
