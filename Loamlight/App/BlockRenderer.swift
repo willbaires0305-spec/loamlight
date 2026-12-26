@@ -32,7 +32,7 @@ final class BlockRenderer {
             var physical = PhysicallyBasedMaterial()
             physical.baseColor = .init(tint: .white, texture: .init(texture))
             physical.roughness = 0.85
-            physical.metallic = 0
+            physical.metallic = 0.0
             sun = physical
         }
         return [sun, unlit(.white), unlit(tint, opacity: 0.55)]
