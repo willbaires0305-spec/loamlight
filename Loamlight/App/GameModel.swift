@@ -78,7 +78,7 @@ final class GameModel {
         }
         if world == nil {
             world = ll_create(mode.kind, UInt32.random(in: 1...999_999))
-            if let world { ll_spawn_point(world, &player.x, &player.y, &player.z) }
+            if let world { goToSpawn(world) }
         }
         guard let world else { return }
         ll_set_free_build(world, freeBuild)
@@ -86,6 +86,11 @@ final class GameModel {
         immersion = mode == .land ? .full : .mixed
         playing = true
         syncPanel()
+    }
+    private func goToSpawn(_ world: OpaquePointer) {
+        var x: Float = 0, y: Float = 0, z: Float = 0    // separate variables: Swift forbids overlapping access to `player`
+        ll_spawn_point(world, &x, &y, &z)
+        player = LLPlayer(x: x, y: y, z: z, vy: 0, grounded: false, in_water: false)
     }
     func save() {
         guard let world else { return }
@@ -202,7 +207,7 @@ final class GameModel {
             sounds.play(.hurt)
             if ll_hearts(world) <= 0 {
                 ll_heal_full(world)
-                if mode == .land { ll_spawn_point(world, &player.x, &player.y, &player.z); player.vy = 0; eyeY = player.y }
+                if mode == .land { goToSpawn(world); eyeY = player.y }
                 else { ll_set_time(world, 0.05) }
                 say("You were overwhelmed. Back to safety!")
             }
