@@ -259,8 +259,27 @@ final class GameModel {
         case .island:
             let center = head + forward * 1.45
             entity.position = SIMD3(center.x, max(0.3, head.y - 0.8), center.z) - entity.orientation.act(middle * size)
-        case .land: eyeY = player.y
+        case .land:
+            eyeY = player.y
+            turn = openHeading(world, forward: forward)
         }
+    }
+
+    /// Tries a pretend walk in eight directions and returns the heading with the longest clear path.
+    private func openHeading(_ world: OpaquePointer, forward: SIMD3<Float>) -> Float {
+        var best: Float = 0, farthest: Float = -1
+        for index in 0..<8 {
+            let angle = Float(index) * .pi / 4
+            let step = simd_quatf(angle: angle, axis: [0, 1, 0]).inverse.act(forward) * 0.1
+            var walker = player
+            for _ in 0..<150 {
+                ll_player_step(world, &walker, step.x, step.z, false, 0.03)
+                if walker.in_water { break }
+            }
+            let reached = distance(SIMD2(walker.x, walker.z), SIMD2(player.x, player.z))
+            if reached > farthest { farthest = reached; best = angle }
+        }
+        return best
     }
 
     private func walk(_ world: OpaquePointer, _ entity: Entity, head: SIMD3<Float>, forward: SIMD3<Float>, dt: Float) {

@@ -2,11 +2,11 @@
 
 An original block-building game for Apple Vision Pro. Dig, gather, craft and build, on your real floor or inside a full-size world.
 
-| Wild Land | Tabletop Isle |
-|---|---|
-| ![Wild Land](docs/wild-land.png) | ![Tabletop Isle](docs/tabletop-isle.png) |
+| Wild Land | Tabletop Isle | Your Room |
+|---|---|---|
+| ![Wild Land](docs/wild-land.jpg) | ![Tabletop Isle](docs/tabletop-isle.jpg) | ![Your Room](docs/your-room.jpg) |
 
-*Pictures drawn by the engine's preview tool, not captured on a headset.*
+*Pictures from Apple's Vision Pro simulator.*
 
 ## Put it on a Vision Pro
 
@@ -23,6 +23,8 @@ You need a Mac with Xcode 16 or newer, including the visionOS platform (Xcode > 
 If the headset says the developer is not trusted, approve it in **Settings > General > VPN & Device Management**. With a free Apple Account the app stops opening after 7 days; press Run again to renew it. Saved worlds stay.
 
 ## How to play
+
+Look down a little to find the block bar. It follows you.
 
 | Do this | To |
 |---|---|
