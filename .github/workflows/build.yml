@@ -27,13 +27,19 @@ jobs:
           xcrun simctl install "$ID" sim/Build/Products/Release-xrsimulator/Loamlight.app
           mkdir -p shots
           for mode in land island room; do
-            xcrun simctl launch --terminate-running-process "$ID" com.loamlight.game -demo $mode
+            xcrun simctl launch --terminate-running-process --stdout=/tmp/$mode.out --stderr=/tmp/$mode.err "$ID" com.loamlight.game -demo $mode
             sleep 45; xcrun simctl io "$ID" screenshot shots/$mode.png
+            xcrun simctl spawn "$ID" launchctl list | grep loamlight | tee shots/$mode-running.txt || true
+            tail -c 6000 /tmp/$mode.err > shots/$mode-console.txt || true
           done
+          sleep 5
+          find ~/Library/Logs/DiagnosticReports -name 'Loamlight*' | head -3 | while read f; do cp "$f" shots/; done
+          xcrun simctl spawn "$ID" log show --last 6m --style compact --predicate 'process == "Loamlight" AND messageType >= 16' | tail -60 > shots/log.txt || true
       - name: Save pictures to the screenshots branch
         continue-on-error: true
         run: |
-          mkdir /tmp/pics && for f in shots/*.png; do sips -s format jpeg -Z 1400 "$f" --out /tmp/pics/$(basename "$f" .png).jpg; done
+          mkdir /tmp/pics; cp shots/*.txt shots/*.ips /tmp/pics/ 2>/dev/null || true
+          for f in shots/*.png; do sips -s format jpeg -Z 1400 "$f" --out /tmp/pics/$(basename "$f" .png).jpg; done
           cd /tmp/pics && git init -q -b screenshots && git add . 
           git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Simulator pictures for ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" screenshots
