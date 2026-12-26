@@ -30,11 +30,11 @@ jobs:
             xcrun simctl launch --terminate-running-process --stdout=/tmp/$mode.out --stderr=/tmp/$mode.err "$ID" com.loamlight.game -demo $mode
             sleep 45; xcrun simctl io "$ID" screenshot shots/$mode.png
             xcrun simctl spawn "$ID" launchctl list | grep loamlight | tee shots/$mode-running.txt || true
-            tail -c 6000 /tmp/$mode.err > shots/$mode-console.txt || true
+            grep SELFTEST /tmp/$mode.err > shots/$mode-console.txt || true
           done
           sleep 5
           find ~/Library/Logs/DiagnosticReports -name 'Loamlight*' | head -3 | while read f; do cp "$f" shots/; done
-          xcrun simctl spawn "$ID" log show --last 6m --style compact --predicate 'process == "Loamlight" AND messageType >= 16' | tail -60 > shots/log.txt || true
+          xcrun simctl spawn "$ID" log show --last 6m --style compact --predicate 'process == "Loamlight" AND eventMessage CONTAINS "SELFTEST"' | tail -60 > shots/log.txt || true
       - name: Save pictures to the screenshots branch
         continue-on-error: true
         run: |

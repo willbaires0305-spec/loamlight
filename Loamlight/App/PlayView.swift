@@ -3,6 +3,8 @@ import SwiftUI
 
 struct PlayView: View {
     @Environment(GameModel.self) private var game
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.scenePhase) private var phase
     @State private var updates: EventSubscription?
     @State private var pressing = false
 
@@ -38,12 +40,16 @@ struct PlayView: View {
             updates?.cancel()
             game.save()
             game.leave()
+            openWindow(id: "menu")
         }
+        .onChange(of: phase) { _, now in if now != .active { game.save() } }
+        .task { if UserDefaults.standard.string(forKey: "demo") != nil { await game.selfTest() } }
     }
 }
 
 struct HandPanel: View {
     @Environment(GameModel.self) private var game
+    @Environment(\.dismissImmersiveSpace) private var dismissSpace
     @State private var crafting = false
 
     var body: some View {
@@ -61,6 +67,8 @@ struct HandPanel: View {
                 }
                 if game.mode == .land { Button { game.jump() } label: { Image(systemName: "arrow.up") } }
                 if !game.freeBuild { Button { crafting.toggle() } label: { Image(systemName: "hammer.fill") } }
+                Button { Task { game.save(); await dismissSpace() } } label: { Image(systemName: "xmark") }
+                    .accessibilityLabel("Save and leave")
             }
             .buttonBorderShape(.circle)
             if crafting, !game.freeBuild { recipes } else { hotbar }

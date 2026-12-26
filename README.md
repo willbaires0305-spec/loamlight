@@ -31,6 +31,7 @@ If the headset says the developer is not trusted, approve it in **Settings > Gen
 | Pinch a creature | Bop it |
 | Drag the green ball | Walk (Wild Land) or move the island (Tabletop Isle) |
 | Hammer button | Craft |
+| X button | Save and leave |
 
 A game controller also works in Wild Land: left stick walks, right stick turns, A jumps.
 

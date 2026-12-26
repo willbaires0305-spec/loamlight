@@ -21,6 +21,7 @@ struct MenuView: View {
     @Environment(GameModel.self) private var game
     @Environment(\.openImmersiveSpace) private var openSpace
     @Environment(\.dismissImmersiveSpace) private var dismissSpace
+    @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.scenePhase) private var phase
     @State private var freeBuild = false
     @State private var busy = false
@@ -58,6 +59,7 @@ struct MenuView: View {
         .task {
             // Launching with "-demo land" (or room / island) opens a world directly; used by the automatic build check.
             if let raw = UserDefaults.standard.string(forKey: "demo"), let mode = PlayMode(rawValue: raw), !game.playing {
+                freeBuild = mode == .room
                 await start(mode, fresh: true)
             }
         }
@@ -84,7 +86,10 @@ struct MenuView: View {
         busy = true
         defer { busy = false }
         game.prepare(mode, fresh: fresh, freeBuild: freeBuild)
-        if case .opened = await openSpace(id: "world") { return }
+        if case .opened = await openSpace(id: "world") {
+            dismissWindow(id: "menu")       // out of the way while playing; it returns when you leave
+            return
+        }
         game.leave()
         game.errorText = "The world could not open. Close other apps and try again."
     }

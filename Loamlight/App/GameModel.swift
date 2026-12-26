@@ -257,8 +257,8 @@ final class GameModel {
         switch mode {
         case .room: entity.position = SIMD3(head.x, 0, head.z) - entity.orientation.act(middle * size)
         case .island:
-            let center = head + forward * 0.95
-            entity.position = SIMD3(center.x, max(0.3, head.y - 0.85), center.z) - entity.orientation.act(middle * size)
+            let center = head + forward * 1.25
+            entity.position = SIMD3(center.x, max(0.3, head.y - 0.95), center.z) - entity.orientation.act(middle * size)
         case .land: eyeY = player.y
         }
     }
@@ -300,7 +300,7 @@ final class GameModel {
     // MARK: Hand panel
 
     private func updatePanel(head: SIMD3<Float>, forward: SIMD3<Float>, dt: Float) {
-        let ideal = SIMD3(head.x, max(0.5, head.y - 0.42), head.z) + forward * 0.62
+        let ideal = SIMD3(head.x, max(0.5, head.y - 0.3), head.z) + forward * 0.75
         // Stay put until the player has clearly turned or moved away, so buttons are easy to hit.
         if panelGoal == nil || (!orbHeld && distance(panelGoal!, ideal) > 0.38) { panelGoal = ideal }
         guard let goal = panelGoal else { return }
@@ -308,10 +308,9 @@ final class GameModel {
             let now = distance(panel.position, goal) > 2.5 ? goal : panel.position + (goal - panel.position) * min(1, dt * 6)
             panel.position = now
             let back = head - now
-            panel.orientation = simd_quatf(angle: atan2(back.x, back.z), axis: [0, 1, 0]) * simd_quatf(angle: -0.6, axis: [1, 0, 0])
+            panel.orientation = simd_quatf(angle: atan2(back.x, back.z), axis: [0, 1, 0]) * simd_quatf(angle: -0.38, axis: [1, 0, 0])
         }
-        let side = SIMD3<Float>(forward.z, 0, -forward.x)       // to the player's left
-        if !orbHeld { orbHome = (panel?.position ?? goal) + side * 0.32 }
+        if !orbHeld { orbHome = panel.map { $0.position + $0.orientation.act([-0.3, 0, 0.02]) } ?? goal }     // just left of the panel
         let pull = length(orbPull) > 0.15 && mode == .land ? normalize(orbPull) * 0.15 : orbPull
         orb?.position = orbHome + (orbHeld ? pull : .zero)
     }
@@ -419,6 +418,43 @@ final class GameModel {
         let head = lastHead ?? point + [0, 1, 0]
         let local = entity.convert(position: point + normalize(head - point) * size * 0.25, from: nil)
         place(world, SIMD3(Int32(local.x.rounded(.down)), Int32(max(0, local.y.rounded(.down))), Int32(local.z.rounded(.down))))
+    }
+
+    /// Used by the automatic build check: places blocks and digs one through the same code as real pinches.
+    func selfTest() async {
+        guard let world, let view = blocksView else { return }
+        try? await Task.sleep(for: .seconds(4))
+        let before = ll_block_total(world)
+        if mode == .room {
+            guard let floor = root.children.first(where: { $0.name == "room" }) else { return }
+            let head = lastHead ?? [0, 1.5, 0]
+            func onFloor(_ x: Float, _ z: Float) -> SIMD3<Float> { [head.x + x, 0, head.z + z] }
+            for (index, block) in [LL_TURF, LL_BRICK, LL_GLOWCAP, LL_COILBOARD, LL_TIDEGLASS].enumerated() {
+                selected = Int(block)
+                pressBegan(floor, at: onFloor(-0.9 + Float(index) * 0.45, -3)); pressEnded()
+            }
+            let placed = ll_block_total(world) - before
+            // Stack on top of the first block, then dig that second one by holding.
+            guard let press = findBlock(world) else { NSLog("SELFTEST placed=\(placed) FAILED"); return }
+            let top = SIMD3<Float>(Float(press.x) + 0.5, Float(press.y) + 1, Float(press.z) + 0.5)
+            pressBegan(view.root, at: view.root.convert(position: top, to: nil)); pressEnded()
+            let stacked = ll_block_total(world)
+            pressBegan(view.root, at: view.root.convert(position: top + [0, 1, 0], to: nil))
+            try? await Task.sleep(for: .seconds(2))
+            pressEnded()
+            NSLog("SELFTEST placed=\(placed) stacked=\(stacked - before) afterDig=\(ll_block_total(world) - before)")
+        } else if mode == .land {
+            let start = SIMD2(player.x, player.z)
+            if let orb { pressBegan(orb, at: orb.position) }
+            pressMoved([0, 0, -0.1])
+            try? await Task.sleep(for: .seconds(2))
+            pressEnded()
+            NSLog("SELFTEST walked=\(distance(start, SIMD2(player.x, player.z)))")
+        }
+    }
+    private func findBlock(_ world: OpaquePointer) -> SIMD3<Int32>? {
+        for y in Int32(0)..<16 { for z in Int32(0)..<64 { for x in Int32(0)..<64 where ll_get(world, x, y, z) != 0 { return SIMD3(x, y, z) } } }
+        return nil
     }
 
     private func updatePress(_ world: OpaquePointer, dt: Float) {
