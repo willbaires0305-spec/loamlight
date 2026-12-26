@@ -1,0 +1,3 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-26 10:13:15.928 Df Loamlight[4289:4849] (Foundation) SELFTEST walked=7.5625
+2026-12-26 10:16:08.139 Df Loamlight[8457:75e7] (Foundation) SELFTEST placed=5 stacked=6 afterDig=5
