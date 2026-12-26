@@ -257,8 +257,8 @@ final class GameModel {
         switch mode {
         case .room: entity.position = SIMD3(head.x, 0, head.z) - entity.orientation.act(middle * size)
         case .island:
-            let center = head + forward * 1.25
-            entity.position = SIMD3(center.x, max(0.3, head.y - 0.95), center.z) - entity.orientation.act(middle * size)
+            let center = head + forward * 1.45
+            entity.position = SIMD3(center.x, max(0.3, head.y - 0.8), center.z) - entity.orientation.act(middle * size)
         case .land: eyeY = player.y
         }
     }
@@ -300,7 +300,7 @@ final class GameModel {
     // MARK: Hand panel
 
     private func updatePanel(head: SIMD3<Float>, forward: SIMD3<Float>, dt: Float) {
-        let ideal = SIMD3(head.x, max(0.5, head.y - 0.3), head.z) + forward * 0.75
+        let ideal = SIMD3(head.x, max(0.5, head.y - (mode == .island ? 0.5 : 0.3)), head.z) + forward * 0.75
         // Stay put until the player has clearly turned or moved away, so buttons are easy to hit.
         if panelGoal == nil || (!orbHeld && distance(panelGoal!, ideal) > 0.38) { panelGoal = ideal }
         guard let goal = panelGoal else { return }
@@ -422,8 +422,8 @@ final class GameModel {
 
     /// Used by the automatic build check: places blocks and digs one through the same code as real pinches.
     func selfTest() async {
-        guard let world, let view = blocksView else { return }
-        try? await Task.sleep(for: .seconds(4))
+        try? await Task.sleep(for: .seconds(12))      // let the scene finish loading
+        guard let world, let view = blocksView else { NSLog("SELFTEST no world FAILED"); return }
         let before = ll_block_total(world)
         if mode == .room {
             guard let floor = root.children.first(where: { $0.name == "room" }) else { return }
